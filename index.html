@@ -179,6 +179,7 @@
             margin-bottom: 12px;
             font-weight: 700;
             color: black;
+	    white-space: pre-wrap;
         }
 
         .flashcard-content p {
@@ -285,6 +286,7 @@
             font-size: 14px;
             color: #666;
             margin-bottom: 8px;
+	    white-space: pre-wrap;
         }
 
         .btn-delete {
@@ -451,61 +453,63 @@
         }
 
         function renderCurrentCard() {
-            const container = document.getElementById('flashcardContainer');
-            const filteredCards = getFilteredCards();
+    const container = document.getElementById('flashcardContainer');
+    const filteredCards = getFilteredCards();
 
-            if (filteredCards.length === 0) {
-                container.innerHTML = `
-                    <div class="empty-state">
-                        <h3>No cards yet</h3>
-                        <p>Add some flash cards to get started!</p>
+    if (filteredCards.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <h3>No cards yet</h3>
+                <p>Add some flash cards to get started!</p>
+            </div>
+        `;
+        return;
+    }
+
+    const card = filteredCards[currentIndex];
+    const badgeClass = card.category === 'basic' ? 'badge-basic' : 'badge-advanced';
+    const categoryLabel = card.category === 'basic' ? 'Basic Skills' : 'Advanced Skills';
+
+    if (isFlipped) {
+        // 👈 FIX: Convert both real newlines and typed \n strings to HTML line breaks
+        const formattedBackText = card.back.replace(/\\n|\n/g, '<br>');
+
+        // Back of card - Answer side
+        container.innerHTML = `
+            <div class="flashcard" id="currentFlashcard">
+                <div class="flashcard-content" style="text-align: center; justify-content: center;">
+                    <p>${formattedBackText}</p>
+                </div>
+                <div style="display: flex; justify-content: flex-end; align-items: flex-end; margin-top: 20px;">
+                    <div style="text-align: center;">
+                        <img src="${PILSUNG_LOGO_BASE64}" alt="Pil-Sung" style="width: 50px; height: auto; display: block; margin: 0 auto 5px auto;">
+                        <div style="font-weight: 900; font-size: 14px;">Pil-Sung!</div>
                     </div>
-                `;
-                return;
-            }
+                </div>
+                <div class="flip-hint">Tap to flip • ${currentIndex + 1} of ${filteredCards.length}</div>
+            </div>
+        `;
+    } else {
+        // Front of card - Question side
+        container.innerHTML = `
+            <div class="flashcard" id="currentFlashcard">
+                <div class="flashcard-header">
+                    <h3>${categoryLabel}</h3>
+                </div>
+                <div class="flashcard-content">
+                    <p>${card.front}</p>
+                </div>
+                <div class="flashcard-logo">
+                    <img src="${LOGO_BASE64}" alt="J.K. Lee Tae Kwon Do" style="width: 100px; height: auto;">
+                </div>
+                <div class="flip-hint">Tap to flip • ${currentIndex + 1} of ${filteredCards.length}</div>
+            </div>
+        `;
+    }
 
-            const card = filteredCards[currentIndex];
-            const badgeClass = card.category === 'basic' ? 'badge-basic' : 'badge-advanced';
-            const categoryLabel = card.category === 'basic' ? 'Basic Skills' : 'Advanced Skills';
-            
-            if (isFlipped) {
-                // Back of card - Answer side
-                container.innerHTML = `
-                    <div class="flashcard" id="currentFlashcard">
-                        <div class="flashcard-content" style="text-align: center; justify-content: center;">
-                            <p>${card.back}</p>
-                        </div>
-                        <div style="display: flex; justify-content: flex-end; align-items: flex-end; margin-top: 20px;">
-                            <div style="text-align: center;">
-                                <img src="${PILSUNG_LOGO_BASE64}" alt="Pil-Sung" style="width: 50px; height: auto; display: block; margin: 0 auto 5px auto;">
-                                <div style="font-weight: 900; font-size: 14px;">Pil-Sung!</div>
-                            </div>
-                        </div>
-                        <div class="flip-hint">Tap to flip • ${currentIndex + 1} of ${filteredCards.length}</div>
-                    </div>
-                `;
-            } else {
-                // Front of card - Question side
-                container.innerHTML = `
-                    <div class="flashcard" id="currentFlashcard">
-                        <div class="flashcard-header">
-                            <h3>${categoryLabel}</h3>
-                        </div>
-                        <div class="flashcard-content">
-                            <p>${card.front}</p>
-                        </div>
-                        <div class="flashcard-logo">
-                            <img src="${LOGO_BASE64}" alt="J.K. Lee Tae Kwon Do" style="width: 100px; height: auto;">
-                        </div>
-                        <div class="flip-hint">Tap to flip • ${currentIndex + 1} of ${filteredCards.length}</div>
-                    </div>
-                `;
-            }
-
-            // Add click listener to the flashcard
-            document.getElementById('currentFlashcard').addEventListener('click', flipCard);
-        }
-
+    // Add click listener to the flashcard
+    document.getElementById('currentFlashcard').addEventListener('click', flipCard);
+}
         function flipCard() {
             isFlipped = !isFlipped;
             renderCurrentCard();
@@ -658,34 +662,34 @@
             document.getElementById('advancedCards').textContent = cards.filter(c => c.category === 'advanced').length;
         }
 
-        function exportCards() {
-            if (cards.length === 0) {
-                alert('No cards to export');
-                return;
-            }
+        function exportCards() { 
+  if (cards.length === 0) { 
+    alert('No cards to export. Please add some cards first!'); 
+    return; 
+  } 
 
-            // Create a copy of the current HTML file with cards embedded
-            const htmlContent = document.documentElement.outerHTML;
-            
-            // Inject the cards data into the exported HTML
-            const exportHTML = htmlContent.replace(
-                'let cards = [];',
-                `let cards = ${JSON.stringify(cards, null, 2)};`
-            );
+  // Convert the flashcard data directly to a clean JSON string
+  const jsonContent = JSON.stringify(cards, null, 2); 
 
-            // Create download
-            const blob = new Blob([exportHTML], { type: 'text/html' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `taekwondo-flashcards-${new Date().toISOString().split('T')[0]}.html`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-
-            alert('Cards exported! Share this file with your students.');
-        }
+  try { 
+    const blob = new Blob([jsonContent], { type: 'application/json' }); 
+    const url = URL.createObjectURL(blob); 
+    const a = document.createElement('a'); 
+    a.href = url; 
+    // Saves as a true .json file with today's date
+    a.download = `taekwondo-flashcards-${new Date().toISOString().split('T')[0]}.json`; 
+    document.body.appendChild(a); 
+    a.click(); 
+    document.body.removeChild(a); 
+    URL.revokeObjectURL(url); 
+  } catch (e) { 
+    // Fallback for iPhone/Safari browsers
+    const blob = new Blob([jsonContent], { type: 'application/json' }); 
+    const url = URL.createObjectURL(blob); 
+    window.open(url, '_blank'); 
+    alert('On iPhone: Tap Share > Save to Files to save the exported data file.'); 
+  } 
+}
 
         function importCards() {
             const input = document.createElement('input');
@@ -714,21 +718,40 @@
         }
 
         function downloadJSON() {
-            if (cards.length === 0) {
-                alert('No cards to download');
+            // Reload from localStorage fresh to make sure we have latest data
+            const saved = localStorage.getItem('tkdFlashcards');
+            const allCards = saved ? JSON.parse(saved) : [];
+
+            if (allCards.length === 0) {
+                alert('No cards found in storage. Make sure you are using the same browser and file where you added the cards.');
                 return;
             }
 
-            const jsonData = JSON.stringify(cards, null, 2);
-            const blob = new Blob([jsonData], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `taekwondo-cards-${new Date().toISOString().split('T')[0]}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            const jsonData = JSON.stringify(allCards, null, 2);
+
+            // Try download
+            try {
+                const blob = new Blob([jsonData], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `taekwondo-cards-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                alert(`Downloaded ${allCards.length} cards successfully!`);
+            } catch (e) {
+                // Fallback: copy to clipboard
+                navigator.clipboard.writeText(jsonData).then(() => {
+                    alert(`${allCards.length} cards copied to clipboard! Paste into a text editor and save as .json`);
+                }).catch(() => {
+                    // Last resort: show in new window
+                    const win = window.open('', '_blank');
+                    win.document.write('<pre style="font-size:12px">' + jsonData + '</pre>');
+                    win.document.title = 'TKD Cards - Copy this text and save as cards.json';
+                });
+            }
         }
 
         function adminLogin() {
